@@ -80,6 +80,10 @@ class _Handler(BaseHTTPRequestHandler):
                 objects = msgpack.unpackb(body, strict_map_key=False)[0]
                 collection["objects"].update({o[0]: o for o in objects})
                 self._reply(200, {"upserted": len(objects)})
+            elif self.path.endswith("/objects/query"):
+                stored = collection["objects"]
+                found = [stored[i] for i in json.loads(body)["ids"] if i in stored]
+                self._reply(200, msgpack.packb([found]))
             else:
                 self._search(collection, json.loads(body))
 

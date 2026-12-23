@@ -57,6 +57,10 @@ class HybridCollection:
             ]
         )
 
+    def stored_ids(self, ids: Sequence[str]) -> set[str]:
+        """Which of these ids the collection holds."""
+        return {o["id"] for o in self._collection.get_objects(list(ids))}
+
     def search(
         self,
         *,

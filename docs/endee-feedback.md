@@ -3,8 +3,43 @@
 Problems found while building this project, with steps to reproduce. Checked on 23 December 2026
 with `endee` 2.2.0, `endee-model` 0.1.0 and Python 3.11 on Windows.
 
-Items 1 to 5 were reproduced locally, with a stub HTTP server standing in for Endee where a
-response was needed. The smoke test passes against the live service (region `as1`).
+The service items were observed on Endee Cloud, region `as1`. SDK items 1 to 5 were reproduced
+locally, with a stub HTTP server standing in for Endee where a response was needed.
+
+## Service
+
+### A. Sparse search leaves out matching documents
+
+**The most serious problem found.** Sparse search often omits documents that match the query,
+including the best match. The scores of the documents it does return are correct.
+
+Reproduce: `uv run python scripts/repro_sparse_recall.py`. It stores 50 random sparse vectors and
+searches with a limit of 100, so every matching document should come back. Repeated runs gave the
+same counts ([saved output](../results/sparse_recall_repro.json)):
+
+| Query terms | Matching documents (20 queries) | Returned | Best match ranked first |
+|---|---|---|---|
+| 1 | 201 | 148 | 14/20 |
+| 2 | 373 | 207 | 11/20 |
+| 3 | 459 | 229 | 11/20 |
+| 5 | 647 | 249 | 12/20 |
+
+All 50 documents were stored, and no result had an unknown id or a wrong score.
+
+Also observed on 949 real passages:
+
+- Both `endee_bm25` and `default` are affected.
+- Raising `limit` can make the first ten results worse.
+- `ef_search`, sorted indices, small term ids, batch size and repeated upserts made no difference.
+
+### B. Plan limits are missing from the docs
+
+Going past these raises `ForbiddenException`, but the documented ranges do not mention plans.
+
+| Setting | Documented range | Our database |
+|---|---|---|
+| `limit` per field | up to 4096 | up to 128 |
+| `filter_boost_percentage` | 0 to 100 | not available |
 
 ## SDK
 
@@ -69,7 +104,7 @@ Suggestion: relax the `endee-model` upper bound.
 The [pricing page](https://endee.io/pricing) lists "Hybrid Search" for Starter and
 "Hybrid Search + BM25" for Pro and Scale. The
 [BM25 guide](https://docs.endee.io/v2/endee-tools/sparse-vectors) does not mention a plan
-requirement. Our cloud database accepted `endee_bm25` and returned correct BM25 results.
+requirement. Our cloud database accepted `endee_bm25`.
 
 ### 7. Two different BM25 model names
 
