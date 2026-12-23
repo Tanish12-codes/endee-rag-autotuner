@@ -81,8 +81,6 @@ class LiveSearcher:
         self._data = data
         self._collection = store.open(data.collection_name)
         self._encode = encode
-        # The first request opens the connection, which would be counted against one side.
-        self._collection.search(dense=encode("warm up").dense, limit=1)
 
     def search(self, config: Config, question: Question) -> SideResult:
         vectors = self._encode(question.text)

@@ -3,7 +3,7 @@
 Problems found while building this project, with steps to reproduce. Checked on 23 December 2026
 with `endee` 2.2.0, `endee-model` 0.1.0 and Python 3.11 on Windows.
 
-The service items were observed on Endee Cloud, region `as1`. SDK items 1 to 5 were reproduced
+The service items were observed on Endee Cloud, region `as1`. SDK items 1 to 6 were reproduced
 locally, with a stub HTTP server standing in for Endee where a response was needed.
 
 ## Service
@@ -102,23 +102,38 @@ echo "endee endee-model" | tr ' ' '\n' | \
 
 Suggestion: relax the `endee-model` upper bound.
 
+### 6. Freeing the client closes connections its collections still use
+
+`Endee.__del__` closes the shared HTTP session, but a collection from `get_collection` keeps using
+that session. If the client goes out of scope, the next request has to connect again:
+
+```python
+def open_collection():
+    client = Endee(token=token)
+    return client.get_collection("my_collection")  # client is freed on return
+```
+
+Against Endee Cloud, the next search then took about 300 to 800 ms, instead of about 10 ms.
+
+Suggestion: have each collection keep a reference to its client.
+
 ## Docs
 
-### 6. BM25 plan availability is unclear
+### 7. BM25 plan availability is unclear
 
 The [pricing page](https://endee.io/pricing) lists "Hybrid Search" for Starter and
 "Hybrid Search + BM25" for Pro and Scale. The
 [BM25 guide](https://docs.endee.io/v2/endee-tools/sparse-vectors) does not mention a plan
 requirement. Our cloud database accepted `endee_bm25`.
 
-### 7. Two different BM25 model names
+### 8. Two different BM25 model names
 
 The BM25 guide uses `SparseModel(model_name="endee/bm25")`. The
 [hybrid search tutorial](https://docs.endee.io/v2/tutorials/hybrid-search) uses
 `SparseModel(model_name="endee_bm25")`, which is the name of the server's `sparse_model` setting.
 The package does not validate the name, so both work.
 
-### 8. Python version requirements differ
+### 9. Python version requirements differ
 
 The [quick start](https://docs.endee.io/v2/quick-start/managed-cloud) says Python 3.9+, while the
 metadata of both packages says `>=3.6`. numpy 2.2 itself requires Python 3.10 or newer.

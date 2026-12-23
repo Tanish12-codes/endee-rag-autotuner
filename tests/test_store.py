@@ -1,6 +1,10 @@
-import pytest
+import gc
 
-from endee_autotuner.store import FieldResults, Hit, fuse
+import pytest
+from endee import Endee
+
+from endee_autotuner.config import Settings
+from endee_autotuner.store import EndeeStore, FieldResults, Hit, fuse
 
 
 def hits(*ids: str) -> list[Hit]:
@@ -16,3 +20,15 @@ def test_fusion_scores_follow_weighted_rrf() -> None:
 
 def test_fusion_respects_the_limit() -> None:
     assert len(fuse(FieldResults(hits("a", "b"), hits("c")), limit=2)) == 2
+
+
+def test_an_open_collection_keeps_its_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    closed = []
+    monkeypatch.setattr(Endee, "get_collection", lambda self, name: object())
+    monkeypatch.setattr(Endee, "close_session", lambda self: closed.append(self.token))
+    collection = EndeeStore(Settings(endee_token="this-test")).open("any")
+    gc.collect()
+    assert "this-test" not in closed
+    del collection
+    gc.collect()
+    assert "this-test" in closed

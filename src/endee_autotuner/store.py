@@ -41,8 +41,10 @@ class FieldResults:
 
 
 class HybridCollection:
-    def __init__(self, collection: Any) -> None:
+    def __init__(self, collection: Any, client: Endee) -> None:
         self._collection = collection
+        # When the client is freed it closes the connections its collections still use.
+        self._client = client
 
     def upsert(self, records: Sequence[Record]) -> None:
         self._collection.upsert(
@@ -112,7 +114,7 @@ class EndeeStore:
         return self.open(name)
 
     def open(self, name: str) -> HybridCollection:
-        return HybridCollection(self._client.get_collection(name))
+        return HybridCollection(self._client.get_collection(name), self._client)
 
     def exists(self, name: str) -> bool:
         try:
