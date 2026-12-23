@@ -15,11 +15,18 @@ from endee_autotuner.config import ConfigError, load_settings
 from endee_autotuner.documents import load_documents, save_documents
 from endee_autotuner.embedding import DenseEncoder
 from endee_autotuner.ingest import IngestError, chunk_corpus, collection_name, ingest
+from endee_autotuner.questions import (
+    SPLITS,
+    QuestionError,
+    load_questions,
+    review_progress,
+)
 from endee_autotuner.smoke import run_smoke
 from endee_autotuner.sparse import Bm25Encoder
 from endee_autotuner.store import EndeeStore
 
 CORPUS = Path("data/corpus.jsonl")
+QUESTIONS = Path("data/questions.csv")
 PAGE_CACHE = Path(".cache/rbi")
 
 
@@ -33,6 +40,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     download.add_argument("--target", type=int, default=80, help="circulars to keep")
     download.add_argument("--max-requests", type=int, default=160)
     commands.add_parser("ingest", help="embed the circulars and store them in Endee")
+    commands.add_parser("questions", help="check the question file and show review progress")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -42,12 +50,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _collect(args)
         if args.command == "ingest":
             return _ingest()
+        if args.command == "questions":
+            return _questions()
         return _smoke()
     except (
         CollectionStopped,
         ConfigError,
         EndeeException,
         IngestError,
+        QuestionError,
         requests.RequestException,
     ) as error:
         print(f"error: {type(error).__name__}: {error}", file=sys.stderr)
@@ -86,6 +97,16 @@ def _ingest() -> int:
     ingest(store, chunks, DenseEncoder(), Bm25Encoder())
     name = collection_name(chunks)
     print(f"{len(chunks)} chunks from {len(documents)} circulars are stored in {name}")
+    return 0
+
+
+def _questions() -> int:
+    questions = load_questions(QUESTIONS, load_documents(CORPUS), require_review=False)
+    reviewed, total = review_progress(QUESTIONS)
+    print(f"every label matches the corpus; {reviewed} of {total} rows reviewed")
+    for split in SPLITS:
+        types = Counter(q.type for q in questions if q.split == split)
+        print(f"{split}: {types.total()} questions {dict(sorted(types.items()))}")
     return 0
 
 

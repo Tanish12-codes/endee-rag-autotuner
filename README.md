@@ -3,8 +3,8 @@
 Finds the best [Endee](https://endee.io) retrieval configuration for a set of documents and
 labelled questions, and backs it with measurements.
 
-**Status:** in progress. Ingestion works and the evaluation set is next. No benchmark results have
-been published yet.
+**Status:** in progress. Ingestion works. The evaluation questions are drafted and await manual
+review. No benchmark results have been published yet.
 
 **Known issue:** Endee's sparse search currently leaves out some matching documents, which affects
 BM25 and hybrid results. See the
@@ -29,7 +29,8 @@ embeds them on CPU and stores them in Endee. Running it again only adds what is 
 ## Data
 
 `data/corpus.jsonl` holds the text of 80 public Reserve Bank of India circulars issued from 2021 to
-2026. See [data/README.md](data/README.md) for the source, selection and terms.
+2026, and `data/questions.csv` holds labelled questions about them. See
+[data/README.md](data/README.md) for the source, terms, question types and review steps.
 
 ## Development
 
