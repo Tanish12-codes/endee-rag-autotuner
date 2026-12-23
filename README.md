@@ -14,7 +14,7 @@ Without measuring, there is no way to tell whether a change helped.
 This project measures it. It takes documents and questions with known answers, compares the
 configurations, and picks hybrid search only when its gain is larger than chance. The example uses
 80 public Reserve Bank of India circulars, where a wrong passage means a wrong rule. A
-[demo app](#demo) shows the results before and after tuning, with cited answers.
+[demo app](#demo) shows the results before and after tuning, and can write cited answers.
 
 ## Result
 
@@ -43,17 +43,15 @@ These are small samples from one set of documents, so treat close scores as ties
 ## System design
 
 ```mermaid
-flowchart LR
-    A[RBI circulars] --> B[Split by clause]
-    B --> C[Dense and BM25 vectors]
-    C --> D[(Endee collection)]
-    Q[Labelled questions] --> E[Search each field]
-    D --> E
-    E --> F[Saved ranked lists]
-    F --> G[Fuse and score offline]
-    G --> H[Recommended configuration]
-    H --> I[Demo app with cited answers]
-    D --> I
+flowchart TB
+    A[RBI circulars, split by clause] --> B[Dense and BM25 vectors]
+    B --> C[(Endee collection)]
+    Q[Labelled questions] --> D[Search each field and save the ranked lists]
+    C --> D
+    D --> E[Fuse and score offline]
+    E --> F[Recommended configuration]
+    F --> G[Demo app]
+    C --> G
 ```
 
 - **Passages** follow the numbered clauses of each circular, so a result points to a specific rule.
@@ -86,9 +84,11 @@ Endee is the only vector database here, through its Python SDK
 
 ## Demo
 
-Needs only [uv](https://docs.astral.sh/uv/):
+Needs only Git and [uv](https://docs.astral.sh/uv/), with no tokens:
 
 ```
+git clone https://github.com/Tanish12-codes/endee-rag-autotuner
+cd endee-rag-autotuner
 uv sync --extra demo
 uv run streamlit run streamlit_app.py
 ```
@@ -99,9 +99,9 @@ better, the same or worse. The app opens on the first question where the recomme
 and the list holds all 39. Without a token the app replays the saved results. With an `ENDEE_TOKEN`,
 and after `ingest`, you can also ask your own questions and filter by department and year.
 
-With a `GROQ_API_KEY` in `.env`, the app can also write a short answer that cites the passages it
-used, or says that they do not answer the question. The quality of these answers has not been
-measured.
+With a `GROQ_API_KEY` in `.env` (free from [Groq](https://console.groq.com/keys)), the app can also
+write a short answer that cites the passages it used, or says that they do not answer the question.
+The quality of these answers has not been measured.
 
 For your own questions, the app warns when the best passage is only loosely similar. The warning is
 rough: with a cut-off chosen on the tuning questions, it caught 3 of 5 unanswerable test questions
@@ -109,11 +109,11 @@ and wrongly flagged 8 of 39 answerable ones. That is why it warns instead of ref
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/) and a free database token from
-[app.endee.io](https://app.endee.io).
+To run searches on Endee yourself, get a free database token from
+[app.endee.io](https://app.endee.io). Then, in the cloned folder:
 
 ```
-uv sync
+uv sync --extra demo
 cp .env.example .env        # then add ENDEE_TOKEN
 uv run endee-autotune smoke
 uv run endee-autotune ingest
