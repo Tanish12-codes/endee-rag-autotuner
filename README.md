@@ -40,18 +40,19 @@ uv sync --extra demo
 uv run streamlit run streamlit_app.py
 ```
 
-Pick a test question to see both searches side by side, with the passages labelled as correct
-marked. The app opens on the first question where the recommendation does better, and the list holds
-all 39. Without a token the app replays the saved results. With an `ENDEE_TOKEN`, and after
-`ingest`, you can also ask your own questions and filter by department and year.
+Pick a test question to see both searches side by side. Each passage shows how far it moved, and the
+ones labelled as correct are marked. You can also list only the questions the recommendation ranked
+better, the same or worse. The app opens on the first question where the recommendation does better,
+and the list holds all 39. Without a token the app replays the saved results. With an `ENDEE_TOKEN`,
+and after `ingest`, you can also ask your own questions and filter by department and year.
 
 With a `GROQ_API_KEY` in `.env`, the app can also write a short answer that cites the passages it
 used, or says that they do not answer the question. The quality of these answers has not been
 measured.
 
-The app warns when the best passage is only loosely similar to the question. The warning is rough:
-with a cut-off chosen on the tuning questions, it caught 3 of 5 unanswerable test questions and
-wrongly flagged 8 of 39 answerable ones. That is why it warns instead of refusing.
+For your own questions, the app warns when the best passage is only loosely similar. The warning is
+rough: with a cut-off chosen on the tuning questions, it caught 3 of 5 unanswerable test questions
+and wrongly flagged 8 of 39 answerable ones. That is why it warns instead of refusing.
 
 ## Setup
 

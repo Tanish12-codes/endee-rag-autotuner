@@ -1,0 +1,33 @@
+[client]
+toolbarMode = "viewer"
+
+[theme]
+font = "'Schibsted Grotesk':https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap"
+headingFontSizes = ["38px", "26px", "21px", "19px", "17px", "16px"]
+headingFontWeights = [700, 700, 700, 700, 600, 600]
+metricValueFontSize = "2.25rem"
+metricValueFontWeight = 700
+baseRadius = "10px"
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+[theme.light]
+primaryColor = "#b5321a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1efeb"
+textColor = "#1b1916"
+linkColor = "#a52b15"
+borderColor = "#d9d5cd"
+greenTextColor = "#1f5d2a"
+greenBackgroundColor = "#e3f1e4"
+
+[theme.dark]
+primaryColor = "#d8553c"
+backgroundColor = "#171513"
+secondaryBackgroundColor = "#25221f"
+textColor = "#f0ece5"
+linkColor = "#f39a84"
+borderColor = "#3b3731"
+greenTextColor = "#8fd39b"
+greenBackgroundColor = "#1d3522"

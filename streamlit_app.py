@@ -2,12 +2,19 @@
 
 from functools import cache
 from pathlib import Path
+from string import punctuation
 
 import streamlit as st
 
 from endee_autotuner.answers import PASSAGES_USED, Answer, AnswerError, GroqModel, answer
 from endee_autotuner.config import ConfigError, load_groq_settings, load_settings
-from endee_autotuner.demo import DemoData, LiveSearcher, SavedSearcher, Searcher, SideResult
+from endee_autotuner.demo import (
+    DemoData,
+    LiveSearcher,
+    SavedSearcher,
+    Searcher,
+    movement,
+)
 from endee_autotuner.embedding import DenseEncoder
 from endee_autotuner.final import describe
 from endee_autotuner.questions import Question
@@ -16,8 +23,9 @@ from endee_autotuner.sparse import Bm25Encoder
 from endee_autotuner.store import EndeeStore
 
 ANY = "Any"
-CUSTOM = "Your own question"
-SAMPLE = "Test question"
+CUSTOM = "Ask your own"
+SAMPLE = "Test questions"
+REPO = "https://github.com/Tanish12-codes/endee-rag-autotuner"
 
 
 @st.cache_resource(show_spinner="Loading the circulars")
@@ -40,88 +48,104 @@ def write_answer(question: str, passages: tuple[str, ...]) -> Answer:
     return answer(question, passages, GroqModel(settings.api_key, settings.models))
 
 
-def show_side(name: str, result: SideResult, question: Question, write: bool) -> None:
-    ranks = [n for n, c in enumerate(result.passages, 1) if data.answers(question, c)]
+def show_side(question: Question, side: str, *, write: bool) -> None:
+    result, other = results[side], results["after" if side == "before" else "before"]
+    other_ranks = {c.id: n for n, c in enumerate(other.passages, 1)}
     if question.evidence:
-        found = f"Correct passage at rank {ranks[0]}" if ranks else "Correct passage not in top 10"
-        st.markdown(f":material/{'check_circle' if ranks else 'cancel'}: **{found}**")
-    st.caption(f"Search took {result.ms:.0f} ms")
-
+        show_verdict([n for n, c in enumerate(result.passages, 1) if data.answers(question, c)])
     shown = result.passages[:PASSAGES_USED]
+    if not shown:
+        st.info("No passage matches these filters. Try a wider department or year.")
+        return
     if write:
         show_answer(question, [c.text for c in shown])
-    if not shown:
-        st.info("No passage matches these filters.")
     for rank, chunk in enumerate(shown, 1):
         document = chunk.document
         clause = f", clause {chunk.clause}" if chunk.clause else ""
-        with st.container(border=True):
-            st.markdown(f"**[{rank}]** [{escape(document.title)}]({document.url}){clause}")
-            if data.answers(question, chunk):
-                st.badge("Answers the question", icon=":material/check:", color="green")
-            st.caption(f"{document.circular_number} · {document.date}")
-            with st.expander("Read the passage", key=f"passage-{name}-{rank}"):
-                st.text(chunk.text)
+        with st.container(gap="xsmall", key=f"{side}-{rank}"):
+            st.markdown(f"**{rank}** &nbsp; **{escape(document.title)}**{clause}")
+            number = escape(document.circular_number)
+            st.markdown(f":small[[{number}]({document.url}) · {document.date}]")
+            with st.container(horizontal=True, gap="xsmall"):
+                if data.answers(question, chunk):
+                    st.badge("Answers the question", icon=":material/check:", color="green")
+                moved = movement(rank, other_ranks.get(chunk.id), is_after=side == "after")
+                st.badge(moved, color="gray")
+            with st.expander(
+                "Read the passage", type="compact", key=f"{side}-{question.id}-{chunk.id}"
+            ):
+                before, answer_text, after = data.highlight(question, chunk)
+                marked = f":green-background[{escape(answer_text)}]" if answer_text else ""
+                st.markdown(f"{escape(before)}{marked}{escape(after)}")
+
+
+def show_verdict(ranks: list[int]) -> None:
+    if ranks:
+        st.markdown(f"#### :green[:material/check_circle:] Right passage at rank {ranks[0]}")
+    else:
+        st.markdown("#### :material/cancel: Right passage not in the top 10")
 
 
 def show_answer(question: Question, passages: list[str]) -> None:
-    try:
-        result = write_answer(question.text, tuple(passages))
-    except AnswerError as error:
-        st.error(str(error), title="No answer was written")
-        return
-    if result.status == "not_found":
-        st.warning("The passages found do not answer this question.", title="Not found")
-    elif result.status == "uncited":
-        st.warning(escape(result.text), title="This answer has no valid citation, so check it")
-    else:
-        st.info(escape(result.text), title="Answer")
+    with st.container(border=True, gap="xsmall"):
+        st.caption("Written answer, with the passages it used")
+        try:
+            result = write_answer(question.text, tuple(passages))
+        except AnswerError as error:
+            st.error(str(error), title="No answer was written")
+            return
+        if result.status == "not_found":
+            st.markdown("**Not found.** The top 5 passages do not answer this question.")
+        elif result.status == "uncited":
+            st.warning(escape(result.text), title="This answer has no valid citation, so check it")
+        else:
+            st.markdown(escape(result.text))
 
 
 def escape(text: str) -> str:
     """Show text as written, without reading it as Markdown."""
-    return "".join(f"\\{c}" if c in "\\`*_{}[]()#$~:<>|" else c for c in text)
+    escaped = "".join(f"\\{c}" if c in punctuation else c for c in text)
+    return escaped.replace("\n", "  \n")
 
 
-st.set_page_config(page_title="Endee RAG autotuner", layout="wide")
-st.title("Endee RAG autotuner")
-st.markdown(
-    "The same question over 80 Reserve Bank of India circulars, searched with Endee's default "
-    "hybrid settings and with the configuration the tuner recommends."
-)
-
-data = load_data()
-better, same, worse = data.tally()
-st.markdown(
-    f"Over {better + same + worse} test questions, the recommendation ranked the right passages "
-    f"better on **{better}**, the same on **{same}** and worse on **{worse}**."
-)
-searcher: Searcher
-try:
-    searcher = live_searcher()
-    live = True
-except ConfigError:
-    searcher = SavedSearcher(data)
-    live = False
-    st.info(
-        "ENDEE_TOKEN is not set, so this shows saved search results for the test questions. "
-        "Add a token to ask your own.",
-        title="Saved results",
+def pick_sample() -> Question:
+    groups = {"All": data.samples, **data.by_outcome()}
+    group_col, question_col = st.columns([2, 3], vertical_alignment="bottom")
+    group = group_col.segmented_control(
+        "Show questions the tuned search ranked",
+        list(groups),
+        default="All",
+        required=True,
+        format_func=lambda name: f"{name} ({len(groups[name])})",
+        size="large",
+        key="outcome",
     )
-
-mode = SAMPLE
-if live:
-    mode = st.segmented_control(
-        "Question source", [SAMPLE, CUSTOM], default=SAMPLE, required=True, key="mode"
+    options = groups[group]
+    # Open on the first question that shows a typical improvement.
+    index = options.index(groups["Better"][0]) if group == "All" else 0
+    question: Question = question_col.selectbox(
+        "Test question", options, index=index, format_func=lambda q: q.text, key="sample"
     )
-if mode == CUSTOM:
-    text_col, department_col, year_col = st.columns([3, 1, 1])
-    text = text_col.text_input("Question", key="question", max_chars=300)
+    if question.filter:
+        st.caption(f"Searched only in {question.department}, {question.year}")
+    return question
+
+
+def ask_question() -> Question:
     departments = sorted({d.department for d in data.documents})
     years = sorted({d.date[:4] for d in data.documents}, reverse=True)
-    department = department_col.selectbox("Department", [ANY, *departments])
-    year = year_col.selectbox("Year", [ANY, *years])
-    question = Question(
+    with st.form("ask", border=False):
+        text = st.text_input(
+            "Your question",
+            placeholder="Can a bank charge a penalty for closing a loan early?",
+            max_chars=300,
+            key="question",
+        )
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            department = st.selectbox("Department", [ANY, *departments], width=320)
+            year = st.selectbox("Year", [ANY, *years], width=140)
+            st.form_submit_button("Search", type="primary", icon=":material/search:")
+    return Question(
         "custom",
         "",
         "",
@@ -129,56 +153,117 @@ if mode == CUSTOM:
         None if department == ANY else department,
         None if year == ANY else int(year),
     )
-else:
-    question = st.selectbox(
-        "Question",
-        data.samples,
-        index=data.opening_sample(),
-        format_func=lambda q: f"{q.text} ({q.type})",
-        key="sample",
-    )
-    if question.filter:
-        st.caption(f"Filters: {question.department}, {question.year}")
 
+
+def show_scores() -> None:
+    scores = data.test_results["scores"]
+    tuned, default = scores[data.test_results["recommended"]], scores["hybrid"]
+    better, same, worse = map(len, data.by_outcome().values())
+    quality, recall, tally = st.columns(3)
+    quality.metric(
+        "Ranking quality (nDCG@10)",
+        f"{tuned['ndcg@10']:.3f}",
+        f"{tuned['ndcg@10'] - default['ndcg@10']:+.3f}",
+        delta_description="over hybrid defaults",
+        help="1 is best. It rewards putting the right passages near the top.",
+        border=True,
+        height="stretch",
+    )
+    recall.metric(
+        "Right passages in the top 5",
+        f"{tuned['recall@5']:.0%}",
+        f"{100 * (tuned['recall@5'] - default['recall@5']):+.0f} points",
+        delta_description="over hybrid defaults",
+        help="Recall@5, averaged over the test questions.",
+        border=True,
+        height="stretch",
+    )
+    tally.metric(
+        "Questions ranked better",
+        f"{better} of {len(data.samples)}",
+        f"{same} the same, {worse} worse",
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
+        height="stretch",
+    )
+
+
+st.set_page_config(
+    page_title="Endee RAG autotuner", page_icon=":material/compare_arrows:", layout="wide"
+)
+data = load_data()
+searcher: Searcher
+try:
+    searcher = live_searcher()
+    live = True
+except ConfigError:
+    searcher = SavedSearcher(data)
+    live = False
+
+st.title("Endee RAG autotuner")
+st.markdown(
+    f"See how tuning changes what Endee finds in {len(data.documents)} Reserve Bank of India "
+    "circulars."
+)
+show_scores()
+
+if not live:
+    st.info(
+        "This shows saved search results, because ENDEE_TOKEN is not set. Add a token to ask "
+        "your own questions.",
+        title="Saved results",
+    )
+can_write = load_groq_settings() is not None
+with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+    mode = SAMPLE
+    if live:
+        mode = st.segmented_control(
+            "Question source",
+            [SAMPLE, CUSTOM],
+            default=SAMPLE,
+            required=True,
+            label_visibility="collapsed",
+            key="mode",
+        )
+    write = st.toggle(
+        "Write an answer from the top 5 passages",
+        value=can_write,
+        disabled=not can_write,
+        help=None if can_write else "Add GROQ_API_KEY to .env to turn this on.",
+    )
+question = ask_question() if mode == CUSTOM else pick_sample()
 if not question.text:
+    st.caption("Type a question to compare both searches.")
     st.stop()
 
-can_write = load_groq_settings() is not None
-write = st.toggle(
-    "Write a cited answer from the top 5 passages",
-    disabled=not can_write,
-    help=None if can_write else "Add GROQ_API_KEY to .env to turn this on.",
-)
 results = {
     "before": searcher.search(data.before, question),
     "after": searcher.search(data.after, question),
 }
 
 score = results["after"].top_score
-if score is not None and score < data.weak_match_below:
+if mode == CUSTOM and score is not None and score < data.weak_match_below:
     st.warning(
-        "The best passage is only loosely similar to the question, so the circulars may not "
+        "The best passage is only loosely similar to your question, so the circulars may not "
         "answer it. This check is rough and sometimes flags good questions.",
         title="Weak match",
     )
 
 sides = {
-    "before": ("Before: Endee's hybrid defaults", data.before),
-    "after": ("After: recommended by the tuner", data.after),
+    "before": ("Before", data.before, "Endee defaults"),
+    "after": ("After", data.after, "recommended by the tuner"),
 }
-for column, (name, (heading, config)) in zip(
-    st.columns(2, gap="large"), sides.items(), strict=True
+for column, (side, (label, config, source)) in zip(
+    st.columns(2, gap="medium"), sides.items(), strict=True
 ):
-    with column:
-        st.subheader(heading)
-        st.caption(describe({k: v for k, v in vars(config).items() if v is not None}))
-        show_side(name, results[name], question, write)
+    settings = describe({k: v for k, v in vars(config).items() if v is not None})
+    caption = f"{config.method.capitalize()} search, {source} · {results[side].ms:.0f} ms"
+    with column, st.card(label, caption=caption, help=settings):
+        show_side(question, side, write=write)
 
-st.divider()
-scores = data.test_results["scores"]
 st.caption(
-    f"On all {data.test_results['questions']} test questions, nDCG@10 is "
-    f"{scores['hybrid']['ndcg@10']:.3f} before and "
-    f"{scores[data.test_results['recommended']]['ndcg@10']:.3f} after. "
-    "This is not an official RBI service. Check the linked circular before relying on an answer."
+    f"Scores cover {len(data.samples)} test questions that were not used for tuning. "
+    f"[Full results]({REPO}/blob/main/results/README.md). This is not an official RBI service, so "
+    "check the linked circular before relying on an answer."
 )

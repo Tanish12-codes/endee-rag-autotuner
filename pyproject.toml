@@ -21,7 +21,7 @@ endee-autotune = "endee_autotuner.cli:main"
 [project.optional-dependencies]
 demo = [
     "groq>=1.7.0",
-    "streamlit>=1.57",
+    "streamlit>=1.69",
 ]
 
 [dependency-groups]

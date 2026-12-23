@@ -22,6 +22,17 @@ class SideResult:
     top_score: float | None = None
 
 
+def movement(rank: int, other: int | None, *, is_after: bool) -> str:
+    """How far a passage moved between the two lists, as seen from one of them."""
+    if other is None:
+        return "New in the top 10" if is_after else "Dropped from the top 10"
+    if other == rank:
+        return "Same rank"
+    if not is_after:
+        return f"Moves to {other}"
+    return f"Up from {other}" if other > rank else f"Down from {other}"
+
+
 class Searcher(Protocol):
     def search(self, config: Config, question: Question) -> SideResult: ...
 
@@ -48,20 +59,26 @@ class DemoData:
         recommended = self.test_results["recommended"]
         self.after = Config(**self.test_results["configs"][recommended])
 
-    def gain(self, question_id: str) -> float:
-        """How much higher the recommendation's nDCG@10 is than the hybrid defaults'."""
-        scores = self.test_results["per_question_ndcg@10"][question_id]
-        return float(scores[self.test_results["recommended"]] - scores["hybrid"])
+    def outcome(self, question: Question) -> str:
+        """Whether the recommendation ranked this test question better, the same or worse."""
+        scores = self.test_results["per_question_ndcg@10"][question.id]
+        gain = scores[self.test_results["recommended"]] - scores["hybrid"]
+        return "Better" if gain > 0 else "Worse" if gain < 0 else "Same"
 
-    def tally(self) -> tuple[int, int, int]:
-        """On how many test questions the recommendation did better, the same and worse."""
-        gains = [self.gain(q.id) for q in self.samples]
-        better, worse = sum(g > 0 for g in gains), sum(g < 0 for g in gains)
-        return better, len(gains) - better - worse, worse
+    def by_outcome(self) -> dict[str, list[Question]]:
+        groups: dict[str, list[Question]] = {"Better": [], "Same": [], "Worse": []}
+        for question in self.samples:
+            groups[self.outcome(question)].append(question)
+        return groups
 
-    def opening_sample(self) -> int:
-        """The first question the recommendation does better on, to show a typical case."""
-        return next((i for i, q in enumerate(self.samples) if self.gain(q.id) > 0), 0)
+    def highlight(self, question: Question, chunk: Chunk) -> tuple[str, str, str]:
+        """The passage split into before, inside and after the words that hold the answer."""
+        for e in question.evidence:
+            if is_relevant(chunk, e):
+                start = max(e.start - chunk.start, 0)
+                end = min(e.end - chunk.start, len(chunk.text))
+                return chunk.text[:start], chunk.text[start:end], chunk.text[end:]
+        return chunk.text, "", ""
 
     def answers(self, question: Question, chunk: Chunk) -> bool:
         """Whether a reviewed label says this passage answers the question."""

@@ -36,7 +36,7 @@ def test_readme_numbers_match_the_saved_results() -> None:
     gain = test["recommended_minus_other"]["hybrid"]["ndcg@10"]
     low, high = gain["ci95"]
     filters = dev["filter_settings"]["dense"]
-    better, same, worse = DemoData(ROOT).tally()
+    better, same, worse = map(len, DemoData(ROOT).by_outcome().values())
     not_found = load("not_found.json")["test"]
     refused, unanswerable = not_found["unanswerable_refused"].split("/")
     kept, answerable = map(int, not_found["answerable_kept"].split("/"))

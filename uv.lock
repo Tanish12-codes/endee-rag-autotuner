@@ -322,7 +322,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.2.4,<2.3" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "requests", specifier = ">=2.28" },
-    { name = "streamlit", marker = "extra == 'demo'", specifier = ">=1.57" },
+    { name = "streamlit", marker = "extra == 'demo'", specifier = ">=1.69" },
 ]
 provides-extras = ["demo"]
 
