@@ -1,0 +1,46 @@
+[project]
+name = "endee-rag-autotuner"
+version = "0.1.0"
+description = "Finds the best Endee retrieval config for your documents and proves it with measurements."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "endee>=2.2,<3",
+    "endee-model>=0.1,<0.2",
+    # endee needs >=2.2.4 and endee-model needs <2.3
+    "numpy>=2.2.4,<2.3",
+    "python-dotenv>=1.0",
+    "requests>=2.28",
+]
+
+[project.scripts]
+endee-autotune = "endee_autotuner.cli:main"
+
+[dependency-groups]
+dev = ["mypy>=1.13", "pytest>=8", "ruff>=0.8", "types-requests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/endee_autotuner"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+packages = ["endee_autotuner"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["endee.*", "endee_model.*", "nltk.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
