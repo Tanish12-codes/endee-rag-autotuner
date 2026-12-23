@@ -3,8 +3,7 @@
 Finds the best [Endee](https://endee.io) retrieval configuration for a set of documents and
 labelled questions, and backs it with measurements.
 
-**Status:** in progress. Ingestion works. The evaluation questions are drafted and await manual
-review. No benchmark results have been published yet.
+**Status:** in progress. Ingestion works. The evaluation questions are reviewed. No benchmark results have been published yet.
 
 **Known issue:** Endee's sparse search currently leaves out some matching documents, which affects
 BM25 and hybrid results. See the

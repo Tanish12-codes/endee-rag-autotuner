@@ -22,8 +22,8 @@ The web pages have no page numbers, so passages are cited by clause number.
 
 ## Questions
 
-`questions.csv` holds 110 questions with labelled answers. **Status: draft. The labels have not been
-reviewed yet, so no result may be based on them.** The loader refuses unreviewed rows.
+`questions.csv` holds 110 questions with labelled answers. The labels were drafted
+first, then reviewed by hand on 23 December 2026. The loader refuses unreviewed rows.
 
 | Type | Questions | What it tests |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Each row links a question to one passage that answers it. A question with severa
 has several rows with the same `id`. Labels are exact quotes from a document, not chunk ids, so they
 stay valid when the chunking changes.
 
-**To review**, fill in the `review` column:
+**To change or add a question**, edit the row and fill in the `review` column:
 
 - `ok`: the question is sensible and the quote answers it. Fix the row first if it needs it.
 - `drop`: leave the row out.
