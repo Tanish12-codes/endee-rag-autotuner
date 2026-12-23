@@ -3,7 +3,8 @@
 Finds the best [Endee](https://endee.io) retrieval configuration for a set of documents and
 labelled questions, and backs it with measurements.
 
-**Status:** ingestion, evaluation and tuning work. A demo app is next.
+It includes a [demo app](#demo) that shows the search results before and after tuning, over public
+Reserve Bank of India circulars.
 
 ## Result
 
@@ -24,8 +25,32 @@ questions, and none beat it by more than chance. On 39 separate test questions:
 - **Filters matter more than tuning.** On the 12 tuning questions that need one, filtering by
   department and year raised dense nDCG@10 from 0.709 to 0.897.
 
+- **It is not better on every question.** Against the hybrid defaults, the recommendation ranked the
+  right passages better on 26 test questions, the same on 9 and worse on 4.
+
 These are small samples from one set of documents, so treat close scores as ties. The
 [full results](results/README.md) include recall, intervals and a breakdown by question type.
+
+## Demo
+
+Needs only [uv](https://docs.astral.sh/uv/):
+
+```
+uv sync --extra demo
+uv run streamlit run streamlit_app.py
+```
+
+Pick a test question to see both searches side by side, with the passages labelled as correct
+marked. Without a token the app replays the saved results. With an `ENDEE_TOKEN`, and after
+`ingest`, you can also ask your own questions and filter by department and year.
+
+With a `GROQ_API_KEY` in `.env`, the app can also write a short answer that cites the passages it
+used, or says that they do not answer the question. The quality of these answers has not been
+measured.
+
+The app warns when the best passage is only loosely similar to the question. The warning is rough:
+with a cut-off chosen on the tuning questions, it caught 3 of 5 unanswerable test questions and
+wrongly flagged 8 of 39 answerable ones. That is why it warns instead of refusing.
 
 ## Setup
 
@@ -66,6 +91,7 @@ what changed. They print the number of queries first and refuse to go over `--ma
 ## Development
 
 ```
+uv sync --extra demo
 uv run pytest
 uv run ruff check .
 uv run mypy

@@ -1,0 +1,12 @@
+{
+  "threshold": 0.6949,
+  "chosen_on": "dev",
+  "dev": {
+    "answerable_kept": "41/59",
+    "unanswerable_refused": "7/7"
+  },
+  "test": {
+    "answerable_kept": "31/39",
+    "unanswerable_refused": "3/5"
+  }
+}
