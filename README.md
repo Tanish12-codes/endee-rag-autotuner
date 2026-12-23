@@ -3,8 +3,18 @@
 Finds the best [Endee](https://endee.io) retrieval configuration for a set of documents and
 labelled questions, and backs it with measurements.
 
-It includes a [demo app](#demo) that shows the search results before and after tuning, over public
-Reserve Bank of India circulars.
+![The demo app comparing search results before and after tuning](docs/demo.png)
+
+## The problem
+
+A RAG app can only answer well if the search step finds the right passage. Endee offers dense, BM25
+and hybrid search, each with settings to choose, and the best choice depends on the documents.
+Without measuring, there is no way to tell whether a change helped.
+
+This project measures it. It takes documents and questions with known answers, compares the
+configurations, and picks hybrid search only when its gain is larger than chance. The example uses
+80 public Reserve Bank of India circulars, where a wrong passage means a wrong rule. A
+[demo app](#demo) shows the results before and after tuning, with cited answers.
 
 ## Result
 
@@ -24,12 +34,55 @@ questions, and none beat it by more than chance. On 39 separate test questions:
   BM25 computed locally over the same passages scores 0.694, against 0.308 from Endee.
 - **Filters matter more than tuning.** On the 12 tuning questions that need one, filtering by
   department and year raised dense nDCG@10 from 0.709 to 0.897.
-
 - **It is not better on every question.** Against the hybrid defaults, the recommendation ranked the
   right passages better on 26 test questions, the same on 9 and worse on 4.
 
 These are small samples from one set of documents, so treat close scores as ties. The
 [full results](results/README.md) include recall, intervals and a breakdown by question type.
+
+## System design
+
+```mermaid
+flowchart LR
+    A[RBI circulars] --> B[Split by clause]
+    B --> C[Dense and BM25 vectors]
+    C --> D[(Endee collection)]
+    Q[Labelled questions] --> E[Search each field]
+    D --> E
+    E --> F[Saved ranked lists]
+    F --> G[Fuse and score offline]
+    G --> H[Recommended configuration]
+    H --> I[Demo app with cited answers]
+    D --> I
+```
+
+- **Passages** follow the numbered clauses of each circular, so a result points to a specific rule.
+- **Vectors** are made on CPU: `BAAI/bge-small-en-v1.5` for dense and Endee's BM25 model for sparse.
+- **Ranked lists are saved**, so hundreds of fusion settings are scored without more queries.
+- **Questions are split** into a tuning set and a test set, so the reported scores are for questions
+  that tuning never saw.
+
+## How Endee is used
+
+Endee is the only vector database here, through its Python SDK
+([store.py](src/endee_autotuner/store.py)).
+
+| Endee feature | What it does in this project |
+|---|---|
+| Collection with two fields | Holds a 384-dimension dense vector (cosine, `int8`) and a BM25 sparse vector for each passage |
+| Dense, sparse and hybrid search | The methods that are compared |
+| `limit` and `ef_search` | Tuned for each field |
+| Client-side `rerank` | Fuses the two ranked lists, with tuned weights and `rrf_k` |
+| Filters | Restrict a search to a department and year |
+| Metadata | Keeps the text, clause, circular number and link with each passage |
+
+## How tuning works
+
+1. `tune` searches each field with several `limit` and `ef_search` values, then scores every
+   combination of those with fusion weights and `rrf_k` on the tuning questions.
+2. It recommends the top score, unless a single-field search is as good within the noise.
+3. `evaluate` scores that choice and Endee's defaults on the test questions. It refuses to run for a
+   different choice later, because picking again after seeing the test results would bias them.
 
 ## Demo
 
@@ -75,14 +128,6 @@ embeds them on CPU and stores them in Endee. Running it again only adds what is 
 `tune` and `evaluate` work without a token, because the raw ranked lists are saved in `results/runs/`
 and fusion is worked out offline. If the corpus or a question changes, they search Endee again for
 what changed. They print the number of queries first and refuse to go over `--max-queries`.
-
-## How tuning works
-
-1. `tune` searches each field with several `limit` and `ef_search` values, then scores every
-   combination of those with fusion weights and `rrf_k` on the tuning questions.
-2. It recommends the top score, unless a single-field search is as good within the noise.
-3. `evaluate` scores that choice and Endee's defaults on the test questions. It refuses to run for a
-   different choice later, because picking again after seeing the test results would bias them.
 
 ## Data
 

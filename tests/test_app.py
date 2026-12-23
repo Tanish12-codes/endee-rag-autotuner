@@ -32,6 +32,14 @@ def test_app_replays_saved_results_without_a_token(app: AppTest) -> None:
     assert app.toggle[0].disabled
 
 
+def test_app_hides_technical_numbers(app: AppTest) -> None:
+    shown = [e.label + str(e.help) for e in app.metric]
+    shown += [c.label + str(c.caption_text) + str(c.help_text) for c in app.card]
+    shown += [e.value for e in (*app.markdown, *app.caption)]
+    for term in ("nDCG", "Recall@", "ef_search", "rrf_k", " ms"):
+        assert not any(term in text for text in shown)
+
+
 def test_app_opens_on_an_improvement(app: AppTest) -> None:
     before, after = verdicts(app)
     assert "rank 1" in after and "rank 1" not in before

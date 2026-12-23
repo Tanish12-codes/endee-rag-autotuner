@@ -16,7 +16,6 @@ from endee_autotuner.demo import (
     movement,
 )
 from endee_autotuner.embedding import DenseEncoder
-from endee_autotuner.final import describe
 from endee_autotuner.questions import Question
 from endee_autotuner.runs import QueryVectors
 from endee_autotuner.sparse import Bm25Encoder
@@ -159,13 +158,13 @@ def show_scores() -> None:
     scores = data.test_results["scores"]
     tuned, default = scores[data.test_results["recommended"]], scores["hybrid"]
     better, same, worse = map(len, data.by_outcome().values())
-    quality, recall, tally = st.columns(3)
-    quality.metric(
-        "Ranking quality (nDCG@10)",
-        f"{tuned['ndcg@10']:.3f}",
-        f"{tuned['ndcg@10'] - default['ndcg@10']:+.3f}",
+    first_before, first_after = data.ranked_first(data.before), data.ranked_first(data.after)
+    first, recall, tally = st.columns(3)
+    first.metric(
+        "Right passage ranked first",
+        f"{first_after} of {len(data.samples)}",
+        f"{first_after - first_before:+d} questions",
         delta_description="over hybrid defaults",
-        help="1 is best. It rewards putting the right passages near the top.",
         border=True,
         height="stretch",
     )
@@ -174,7 +173,6 @@ def show_scores() -> None:
         f"{tuned['recall@5']:.0%}",
         f"{100 * (tuned['recall@5'] - default['recall@5']):+.0f} points",
         delta_description="over hybrid defaults",
-        help="Recall@5, averaged over the test questions.",
         border=True,
         height="stretch",
     )
@@ -257,9 +255,8 @@ sides = {
 for column, (side, (label, config, source)) in zip(
     st.columns(2, gap="medium"), sides.items(), strict=True
 ):
-    settings = describe({k: v for k, v in vars(config).items() if v is not None})
-    caption = f"{config.method.capitalize()} search, {source} · {results[side].ms:.0f} ms"
-    with column, st.card(label, caption=caption, help=settings):
+    caption = f"{config.method.capitalize()} search, {source}"
+    with column, st.card(label, caption=caption):
         show_side(question, side, write=write)
 
 st.caption(

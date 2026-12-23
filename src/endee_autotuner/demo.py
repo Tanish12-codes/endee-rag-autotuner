@@ -1,7 +1,6 @@
 """What the demo app shows: the same question searched with two configurations."""
 
 import json
-import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -18,7 +17,6 @@ from endee_autotuner.tuner import DEFAULTS, Config
 @dataclass(frozen=True)
 class SideResult:
     passages: list[Chunk]
-    ms: float
     top_score: float | None = None
 
 
@@ -71,6 +69,12 @@ class DemoData:
             groups[self.outcome(question)].append(question)
         return groups
 
+    def ranked_first(self, config: Config) -> int:
+        """How many test questions have a right passage in first place, from the saved results."""
+        searcher = SavedSearcher(self)
+        firsts = ((q, searcher.search(config, q).passages[:1]) for q in self.samples)
+        return sum(self.answers(q, chunk) for q, first in firsts for chunk in first)
+
     def highlight(self, question: Question, chunk: Chunk) -> tuple[str, str, str]:
         """The passage split into before, inside and after the words that hold the answer."""
         for e in question.evidence:
@@ -94,7 +98,7 @@ class SavedSearcher:
     def search(self, config: Config, question: Question) -> SideResult:
         saved = self._data.runs.ranking(config.settings, question)
         ranked = config.rank(saved.dense, saved.sparse)
-        return SideResult([self._data.chunks[i] for i in ranked], saved.ms)
+        return SideResult([self._data.chunks[i] for i in ranked])
 
 
 class LiveSearcher:
@@ -107,9 +111,7 @@ class LiveSearcher:
 
     def search(self, config: Config, question: Question) -> SideResult:
         vectors = self._encode(question.text)
-        started = time.perf_counter()
         results = search(self._collection, vectors, question, config.settings)
         ranked = config.rank([h.id for h in results.dense], [h.id for h in results.sparse])
-        elapsed = (time.perf_counter() - started) * 1000
         top_score = results.dense[0].score if results.dense else None
-        return SideResult([self._data.chunks[i] for i in ranked], elapsed, top_score)
+        return SideResult([self._data.chunks[i] for i in ranked], top_score)
