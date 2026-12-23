@@ -131,7 +131,11 @@ if mode == CUSTOM:
     )
 else:
     question = st.selectbox(
-        "Question", data.samples, format_func=lambda q: f"{q.text} ({q.type})", key="sample"
+        "Question",
+        data.samples,
+        index=data.opening_sample(),
+        format_func=lambda q: f"{q.text} ({q.type})",
+        key="sample",
     )
     if question.filter:
         st.caption(f"Filters: {question.department}, {question.year}")

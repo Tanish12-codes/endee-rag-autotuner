@@ -32,6 +32,8 @@ def test_app_replays_saved_results_without_a_token(app: AppTest) -> None:
 def test_every_sample_question_can_be_shown(app: AppTest) -> None:
     options = app.selectbox(key="sample").options
     assert len(options) == 39
+    ranks = [m.value for m in app.markdown if "Correct passage" in m.value]
+    assert "rank 1" in ranks[1] and "rank 1" not in ranks[0]  # opens on an improvement
     for option in (options[7], options[-1]):
         app.selectbox(key="sample").select(option).run()
         assert not app.exception

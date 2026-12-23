@@ -48,14 +48,20 @@ class DemoData:
         recommended = self.test_results["recommended"]
         self.after = Config(**self.test_results["configs"][recommended])
 
+    def gain(self, question_id: str) -> float:
+        """How much higher the recommendation's nDCG@10 is than the hybrid defaults'."""
+        scores = self.test_results["per_question_ndcg@10"][question_id]
+        return float(scores[self.test_results["recommended"]] - scores["hybrid"])
+
     def tally(self) -> tuple[int, int, int]:
         """On how many test questions the recommendation did better, the same and worse."""
-        recommended = self.test_results["recommended"]
-        gains = [
-            s[recommended] - s["hybrid"] for s in self.test_results["per_question_ndcg@10"].values()
-        ]
+        gains = [self.gain(q.id) for q in self.samples]
         better, worse = sum(g > 0 for g in gains), sum(g < 0 for g in gains)
         return better, len(gains) - better - worse, worse
+
+    def opening_sample(self) -> int:
+        """The first question the recommendation does better on, to show a typical case."""
+        return next((i for i, q in enumerate(self.samples) if self.gain(q.id) > 0), 0)
 
     def answers(self, question: Question, chunk: Chunk) -> bool:
         """Whether a reviewed label says this passage answers the question."""

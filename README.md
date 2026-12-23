@@ -41,7 +41,8 @@ uv run streamlit run streamlit_app.py
 ```
 
 Pick a test question to see both searches side by side, with the passages labelled as correct
-marked. Without a token the app replays the saved results. With an `ENDEE_TOKEN`, and after
+marked. The app opens on the first question where the recommendation does better, and the list holds
+all 39. Without a token the app replays the saved results. With an `ENDEE_TOKEN`, and after
 `ingest`, you can also ask your own questions and filter by department and year.
 
 With a `GROQ_API_KEY` in `.env`, the app can also write a short answer that cites the passages it
