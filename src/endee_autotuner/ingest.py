@@ -30,7 +30,7 @@ def chunk_corpus(documents: Sequence[Document]) -> list[Chunk]:
 
 def collection_name(chunks: Sequence[Chunk]) -> str:
     """A name derived from the content, so a changed corpus never mixes with an old one."""
-    content = [[embedding.MODEL], *([c.id, _dense_text(c), _sparse_text(c)] for c in chunks)]
+    content = [[embedding.MODEL], *([c.id, _dense_text(c), sparse_text(c)] for c in chunks)]
     return "rbi_" + hashlib.sha256(json.dumps(content).encode()).hexdigest()[:12]
 
 
@@ -56,7 +56,7 @@ def ingest(
         if not batch:
             continue
         dense_vectors = dense.documents([_dense_text(c) for c in batch])
-        sparse_vectors = sparse.documents([_sparse_text(c) for c in batch])
+        sparse_vectors = sparse.documents([sparse_text(c) for c in batch])
         collection.upsert(
             [
                 Record(c.id, d, s, _meta(c), _filter(c))
@@ -72,7 +72,7 @@ def _dense_text(chunk: Chunk) -> str:
     return f"{chunk.document.title}\n{chunk.text}"
 
 
-def _sparse_text(chunk: Chunk) -> str:
+def sparse_text(chunk: Chunk) -> str:
     return f"{chunk.document.title}\n{chunk.document.circular_number}\n{chunk.text}"
 
 

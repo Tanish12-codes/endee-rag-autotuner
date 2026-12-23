@@ -69,6 +69,7 @@ class HybridCollection:
         limit: int = 10,
         ef_search: int = 128,
         filter: Filter | None = None,
+        prefilter_threshold: int | None = None,
     ) -> FieldResults:
         """Search one or both fields in a single request."""
         fields: dict[str, dict[str, Any]] = {}
@@ -76,7 +77,9 @@ class HybridCollection:
             fields[DENSE_FIELD] = {"query": dense, "limit": limit, "ef_search": ef_search}
         if sparse is not None:
             fields[SPARSE_FIELD] = {"query": sparse.as_field(), "limit": limit}
-        results = self._collection.search(fields=fields, filter=filter)["results"]
+        results = self._collection.search(
+            fields=fields, filter=filter, prefilter_cardinality_threshold=prefilter_threshold
+        )["results"]
         return FieldResults(
             _hits(results.get(DENSE_FIELD, [])), _hits(results.get(SPARSE_FIELD, []))
         )
