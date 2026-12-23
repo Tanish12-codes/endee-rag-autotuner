@@ -1,0 +1,22 @@
+{
+  "dense": {
+    "p50_ms": 8.2,
+    "p95_ms": 11.1,
+    "requests": 78
+  },
+  "bm25": {
+    "p50_ms": 5.6,
+    "p95_ms": 7.2,
+    "requests": 78
+  },
+  "hybrid": {
+    "p50_ms": 9.1,
+    "p95_ms": 10.7,
+    "requests": 78
+  },
+  "top_score": {
+    "p50_ms": 8.9,
+    "p95_ms": 11.8,
+    "requests": 78
+  }
+}

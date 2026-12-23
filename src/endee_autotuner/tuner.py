@@ -249,7 +249,7 @@ def recommend(results: Mapping[Config, Scores]) -> Config:
     """The top score, unless a search over fewer fields is as good within the noise.
 
     With many configurations and few questions, the top score is partly luck. A hybrid search
-    costs two queries, so it has to beat the best single-field search by more than chance.
+    does more work, so it has to beat the best single-field search by more than chance.
     """
     top = pick_best(results)
     for cost in range(1, top.settings.cost):

@@ -22,7 +22,10 @@ class BudgetExceeded(Exception):
 
 @dataclass
 class Budget:
-    """Counts one query per searched field, so a hybrid search costs two."""
+    """Counts one query per searched field, so a hybrid search counts as two.
+
+    How Endee bills a hybrid search is not known here, so this is the cautious reading.
+    """
 
     limit: int
     used: int = 0

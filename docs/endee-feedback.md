@@ -29,7 +29,12 @@ All 50 documents were stored, and no result had an unknown id or a wrong score.
 Also observed on 949 real passages:
 
 - Both `endee_bm25` and `default` are affected.
-- Raising `limit` can make the first ten results worse.
+- Raising `limit` can make the first ten results worse. On 59 tuning questions, BM25 nDCG@10 fell
+  from 0.289 at limit 10 to 0.224 at limit 100 ([results](../results/dev_sweep.json)).
+- Effect on quality, on 39 test questions: BM25 nDCG@10 is 0.308 from Endee and 0.694 when computed
+  exactly over the same passages ([results](../results/README.md)).
+- Adding a filter lowered BM25 nDCG@10 from 0.439 to 0.303 on 12 questions, although the filter only
+  removes passages that cannot be the answer.
 - `ef_search`, sorted indices, small term ids, batch size and repeated upserts made no difference.
 
 ### B. Plan limits are missing from the docs

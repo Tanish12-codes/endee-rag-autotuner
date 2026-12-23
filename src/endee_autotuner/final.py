@@ -133,6 +133,7 @@ def render(dev: Mapping[str, Any], test: Mapping[str, Any], latency: Mapping[str
     """The report as Markdown. Every number comes from the saved result files."""
     reference = test["exact_bm25_reference"]
     chosen = test["recommended"]
+    overlap = dev["exact_bm25_reference"]["endee_top10_overlap"]
     labels = {
         name: (_LABELS[name] + (" (recommended)" if name == chosen else ""))
         for name in test["scores"]
@@ -148,7 +149,7 @@ The recommendation was fixed on the {dev["questions"]} tuning questions before t
 
 ## Test questions
 
-{_header([*METRICS, "queries per search", "p50 ms", "p95 ms"])}
+{_header([*METRICS, "fields searched", "p50 ms", "p95 ms"])}
 {
         _lines(
             _line(
@@ -194,10 +195,10 @@ interval. If the interval includes 0, the data does not show a difference.
 
 Endee's sparse search leaves out some matching documents
 ([details](../docs/endee-feedback.md#a-sparse-search-leaves-out-matching-documents)). On the tuning
-questions, its top 10 shared {
-        dev["exact_bm25_reference"]["endee_top10_overlap"]:.0%} of its passages
-with exact BM25. These rows use BM25 computed locally over the same passages. Endee does not return
-these results today, so they are a reference and never a recommendation.
+questions, it returned {
+        overlap:.0%} of the exact BM25 top 10. These rows use BM25 computed locally over
+the same passages. Endee does not return these results today, so they are a reference and never a
+recommendation.
 
 {_header(METRICS)}
 {_line("Exact BM25", _scores(reference["bm25"]))}
@@ -224,8 +225,8 @@ chosen on the same questions.
     }
 
 The top score's gain over the recommended configuration in {dev["selection_metric"]} is
-{_delta(dev["top_score_minus_recommended"][dev["selection_metric"]])}. A hybrid search costs two
-queries, so it is recommended only when that interval stays above 0.
+{_delta(dev["top_score_minus_recommended"][dev["selection_metric"]])}. A hybrid search does
+more work and has more settings, so it is recommended only when that interval stays above 0.
 
 ### Filter settings
 
