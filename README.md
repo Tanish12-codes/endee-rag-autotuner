@@ -3,7 +3,8 @@
 Finds the best [Endee](https://endee.io) retrieval configuration for a set of documents and
 labelled questions, and backs it with measurements.
 
-**Status:** in progress. The Endee client layer and smoke test are in place. No benchmark
+**Status:** in progress. The Endee client layer is in place and its smoke test
+passes against Endee Cloud. No benchmark
 results have been published yet.
 
 ## Setup

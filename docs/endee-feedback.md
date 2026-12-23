@@ -4,7 +4,7 @@ Problems found while building this project, with steps to reproduce. Checked on 
 with `endee` 2.2.0, `endee-model` 0.1.0 and Python 3.11 on Windows.
 
 Items 1 to 5 were reproduced locally, with a stub HTTP server standing in for Endee where a
-response was needed. Nothing here has been checked against the live service yet.
+response was needed. The smoke test passes against the live service (region `as1`).
 
 ## SDK
 
@@ -69,7 +69,7 @@ Suggestion: relax the `endee-model` upper bound.
 The [pricing page](https://endee.io/pricing) lists "Hybrid Search" for Starter and
 "Hybrid Search + BM25" for Pro and Scale. The
 [BM25 guide](https://docs.endee.io/v2/endee-tools/sparse-vectors) does not mention a plan
-requirement.
+requirement. Our cloud database accepted `endee_bm25` and returned correct BM25 results.
 
 ### 7. Two different BM25 model names
 

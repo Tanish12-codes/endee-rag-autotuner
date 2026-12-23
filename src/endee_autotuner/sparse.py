@@ -5,8 +5,6 @@ available, the ``default`` mode scores a plain dot product, so the same ranking 
 can be built by multiplying each query term by its IDF before searching.
 """
 
-import contextlib
-import io
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -50,9 +48,7 @@ class Bm25Encoder:
     """Term-frequency vectors from Endee's own BM25 model."""
 
     def __init__(self) -> None:
-        # The model prints NLTK download messages to stderr each time it is created.
-        with contextlib.redirect_stderr(io.StringIO()):
-            self._model = SparseModel(model_name="endee/bm25")
+        self._model = SparseModel(model_name="endee/bm25")
 
     def documents(self, texts: Sequence[str]) -> list[SparseVector]:
         return [
